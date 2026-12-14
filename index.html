@@ -1219,8 +1219,8 @@
       } else {
         var finalMsg = r.message
           .replace(/\{\{\s*name\s*\}\}/gi, r.name)
-          .replace(/\{\{\s*link_subject\s*\}\}/gi, r.linkSubject)
           .replace(/\{\{\s*subject\s*\}\}/gi, r.msgBucket);
+        if (r.linkSubject) finalMsg = finalMsg.replace(/\{\{\s*link_subject\s*\}\}/gi, r.linkSubject);
         try {
           var res = await fetch("/api/send-one", {
             method: "POST",
