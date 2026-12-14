@@ -302,7 +302,7 @@
             <input type="file" id="csvFile" accept=".csv" style="display:none" />
             <div class="drop-zone" id="dropZone">
               <p>Drop CSV here or <a href="#" id="browseLink">browse</a></p>
-              <p class="hint">Columns: date | Bucket | Number | Name | Message Bucket | Sub Bucket | Final Column | Message Format</p>
+              <p class="hint">Columns: Date | Bucket | Number | Name | Message Bucket | Link Subject | Sub Bucket | Final Column | Message Format | Sent Phone No | Campaign Type</p>
             </div>
           </div>
 
@@ -972,7 +972,7 @@
     bulkRows = [];
     for (var i = 1; i < parsed.length; i++) {
       var cols = parsed[i];
-      if (cols.length < 10) continue;
+      if (cols.length < 11) continue;
       var rawNum = (cols[2] || "").trim();
       if (!rawNum) continue;
       bulkRows.push({
@@ -981,11 +981,12 @@
         number: normalizePhone(rawNum),
         name: (cols[3] || "").trim(),
         msgBucket: (cols[4] || "").trim(),
-        subBucket: (cols[5] || "").trim(),
-        finalCol: (cols[6] || "").trim(),
-        message: (cols[7] || "").trim(),
-        sentPhone: normalizePhone((cols[8] || "").trim()),
-        campaignType: (cols[9] || "").trim(),
+        linkSubject: (cols[5] || "").trim(),
+        subBucket: (cols[6] || "").trim(),
+        finalCol: (cols[7] || "").trim(),
+        message: (cols[8] || "").trim(),
+        sentPhone: normalizePhone((cols[9] || "").trim()),
+        campaignType: (cols[10] || "").trim(),
         error: "",
         errorSent: "",
         sentTime: ""
@@ -994,7 +995,7 @@
     bulkHasRun = false;
     $("bulkRowCount").textContent = bulkRows.length + " rows loaded";
     if (bulkRows.length === 0) {
-      showBulkError("No valid rows found. Make sure columns A–J are filled.");
+      showBulkError("No valid rows found. Make sure columns A–K are filled.");
       $("bulkPreview").style.display = "none";
       $("bulkSendBtn").disabled = true;
       return;
@@ -1007,11 +1008,11 @@
 
   function renderPreview() {
     var limit = Math.min(bulkRows.length, 5);
-    var html = '<thead><tr><th>#</th><th>Bucket</th><th>To</th><th>Name</th><th>From</th><th>Msg Bucket</th><th>Message (preview)</th></tr></thead><tbody>';
+    var html = '<thead><tr><th>#</th><th>Bucket</th><th>To</th><th>Name</th><th>From</th><th>Subject</th><th>Link Subject</th><th>Message (preview)</th></tr></thead><tbody>';
     for (var i = 0; i < limit; i++) {
       var r = bulkRows[i];
       var msgPreview = r.message.length > 60 ? r.message.substring(0, 60) + "..." : r.message;
-      html += '<tr><td>' + (i + 1) + '</td><td>' + esc(r.bucket) + '</td><td>' + esc(r.number) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.sentPhone) + '</td><td>' + esc(r.msgBucket) + '</td><td>' + esc(msgPreview) + '</td></tr>';
+      html += '<tr><td>' + (i + 1) + '</td><td>' + esc(r.bucket) + '</td><td>' + esc(r.number) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.sentPhone) + '</td><td>' + esc(r.msgBucket) + '</td><td>' + esc(r.linkSubject) + '</td><td>' + esc(msgPreview) + '</td></tr>';
     }
     html += '</tbody>';
     $("previewTable").innerHTML = html;
@@ -1148,7 +1149,7 @@
     dlBtn.className = "btn-send";
     dlBtn.textContent = "Download results CSV (" + total + " rows - paste back to Google Sheet)";
     dlBtn.onclick = function() {
-      var lines = ["date,Bucket,Number,Name,Message Bucket,Sub Bucket,Final Column,Message Format,Sent Phone No,Campaign type,Error,Error Sent,Sent Time"];
+      var lines = ["Date,Bucket,Number,Name,Message Bucket,Link Subject,Sub Bucket,Final Column,Message Format,Sent Phone No,Campaign Type,Error,Error Sent,Sent Time"];
       for (var k = 0; k < bulkRows.length; k++) {
         var br = bulkRows[k];
         lines.push(
@@ -1157,6 +1158,7 @@
           csvField(br.number) + ',' +
           csvField(br.name) + ',' +
           csvField(br.msgBucket) + ',' +
+          csvField(br.linkSubject) + ',' +
           csvField(br.subBucket) + ',' +
           csvField(br.finalCol) + ',' +
           csvField(br.message) + ',' +
@@ -1211,12 +1213,13 @@
       } else if (!r.message.trim()) {
         bulkSkipped++;
         r.error = "yes";
-        r.errorSent = "Empty message in column H";
+        r.errorSent = "Empty message in column I";
         r.sentTime = fmtDate(new Date());
         bulkLogLine("no", rowLabel + "X " + shortNum(r.number) + " - no message, skipped");
       } else {
         var finalMsg = r.message
           .replace(/\{\{\s*name\s*\}\}/gi, r.name)
+          .replace(/\{\{\s*link_subject\s*\}\}/gi, r.linkSubject)
           .replace(/\{\{\s*subject\s*\}\}/gi, r.msgBucket);
         try {
           var res = await fetch("/api/send-one", {
